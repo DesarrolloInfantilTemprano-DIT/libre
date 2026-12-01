@@ -1,9 +1,8 @@
-<!DOCTYPE html>
 <html lang="es">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Libreta de Control Digital CRED</title>
+    <title>Libreta DIT</title>
     <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
     <style>
         .loader {
@@ -57,22 +56,34 @@
             <h1 class="text-3xl font-black text-blue-600 tracking-tight flex items-center justify-center gap-3">
                 <span class="text-4xl">👶🏽👧🏻</span> Tarjeta CRED <span class="text-emerald-500 text-xl font-medium">2026</span>
             </h1>
-            <p class="text-xs text-slate-400 mt-1">BIENVENIDO</p>
+            <p class="text-xs text-slate-400 mt-1">PANEL DE CONSULTAS INDEPENDIENTES</p>
         </div>
 
-        <div class="flex flex-col sm:flex-row gap-3 max-w-2xl mx-auto">
+        <div class="max-w-2xl mx-auto flex flex-col gap-3">
             <input type="text" id="dniInput" placeholder="Escribe el número de DNI aquí..." 
-                   class="flex-1 px-5 py-3 border-2 border-slate-200 rounded-xl focus:outline-none focus:border-blue-500 text-lg shadow-inner transition-colors font-medium placeholder-slate-300"
+                   class="w-full px-5 py-3 border-2 border-slate-200 rounded-xl focus:outline-none focus:border-blue-500 text-lg shadow-inner transition-colors font-medium placeholder-slate-300 text-center"
                    maxlength="15">
-            <button id="btnBuscar" onclick="buscarPorDNI()" 
-                    class="bg-blue-500 hover:bg-blue-600 text-white font-bold px-8 py-3 rounded-xl transition-all duration-200 shadow-md hover:shadow-lg cursor-pointer transform active:scale-95 flex items-center justify-center gap-2">
-                <span>Buscar Niño/a</span>
-            </button>
+            
+            <!-- Botones Independientes -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 mt-1">
+                <button onclick="consultarCenso()" 
+                        class="bg-blue-500 hover:bg-blue-600 text-white font-bold px-4 py-3 rounded-xl transition-all duration-200 shadow-md hover:shadow-lg cursor-pointer transform active:scale-95 flex items-center justify-center gap-2 text-xs">
+                    <span>🔍 1. Buscar en Censo</span>
+                </button>
+                <button onclick="consultarCitas()" 
+                        class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-4 py-3 rounded-xl transition-all duration-200 shadow-md hover:shadow-lg cursor-pointer transform active:scale-95 flex items-center justify-center gap-2 text-xs">
+                    <span>📅 2. Consultar Citas</span>
+                </button>
+                <button onclick="consultarAtenciones()" 
+                        class="bg-amber-600 hover:bg-amber-700 text-white font-bold px-4 py-3 rounded-xl transition-all duration-200 shadow-md hover:shadow-lg cursor-pointer transform active:scale-95 flex items-center justify-center gap-2 text-xs">
+                    <span>📋 3. Cargar Atenciones</span>
+                </button>
+            </div>
         </div>
 
         <div id="statusMessage" class="hidden text-center mt-5 text-slate-500 flex items-center justify-center gap-2">
             <div class="loader ease-linear rounded-full border-4 border-t-4 border-slate-100 h-5 w-5"></div>
-            <span id="statusText" class="text-sm font-semibold text-rose-500">Analizando base de datos...</span>
+            <span id="statusText" class="text-sm font-semibold text-rose-500">Procesando consulta...</span>
         </div>
     </div>
 
@@ -106,6 +117,7 @@
             </div>
         </div>
         
+        <!-- DATOS PERSONALES (Controlado por Botón 1: Censo) -->
         <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 mb-6 bg-gradient-to-br from-blue-50/60 to-emerald-50/40 p-5 rounded-2xl border border-blue-100/50">
             <div>
                 <span class="text-[10px] font-black text-blue-400 block uppercase tracking-wider">Nombre Completo</span> 
@@ -125,84 +137,87 @@
             </div>
         </div>
 
-        <div class="mb-6">
-            <h3 class="text-xs font-black text-blue-600 bg-blue-50/50 border border-blue-100/60 px-3 py-2 rounded-xl mb-3 flex items-center gap-2">
-                <span>📈</span> HISTORIAL DE CONTROLES DE CRECIMIENTO Y DESARROLLO (CRED)
-            </h3>
-            <div class="overflow-x-auto border border-slate-100 rounded-2xl">
-                <table class="min-w-full bg-white text-[11px]">
-                    <thead class="bg-slate-50 text-slate-500 uppercase font-black text-center border-b border-slate-100">
-                        <tr>
-                            <th class="px-4 py-2.5 border-r border-slate-100 text-left w-1/4">Control CRED</th>
-                            <th class="px-1 py-2.5 border-r border-slate-100">CRED-1</th>
-                            <th class="px-1 py-2.5 border-r border-slate-100">CRED-2</th>
-                            <th class="px-1 py-2.5 border-r border-slate-100">CRED-3</th>
-                            <th class="px-1 py-2.5 border-r border-slate-100">CRED-4</th>
-                            <th class="px-1 py-2.5 border-r border-slate-100">CRED-5</th>
-                            <th class="px-1 py-2.5 border-r border-slate-100">CRED-6</th>
-                            <th class="px-1 py-2.5 text-slate-500">CRED-7</th>
-                        </tr>
-                    </thead>
-                    <tbody id="credTableBody" class="divide-y divide-slate-100 text-center text-slate-600 font-medium"></tbody>
-                </table>
-            </div>
-        </div>
-
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-5 mb-6">
-            <div>
-                <h3 class="text-xs font-black text-amber-600 bg-amber-50/50 border border-amber-100/60 px-3 py-2 rounded-xl mb-3 flex items-center gap-2">
-                    <span>🧴</span> SUPLEMENTACIÓN CON HIERRO
+        <!-- TABLAS DE ATENCIONES (Controlado por Botón 3: Atenciones) -->
+        <div id="seccionAtenciones" class="hidden">
+            <div class="mb-6">
+                <h3 class="text-xs font-black text-blue-600 bg-blue-50/50 border border-blue-100/60 px-3 py-2 rounded-xl mb-3 flex items-center gap-2">
+                    <span>📈</span> HISTORIAL DE CONTROLES DE CRECIMIENTO Y DESARROLLO (CRED)
                 </h3>
                 <div class="overflow-x-auto border border-slate-100 rounded-2xl">
                     <table class="min-w-full bg-white text-[11px]">
                         <thead class="bg-slate-50 text-slate-500 uppercase font-black text-center border-b border-slate-100">
                             <tr>
-                                <th class="px-3 py-2.5 border-r border-slate-100 text-left">Edad de Control</th>
-                                <th class="px-3 py-2.5">Fecha Registrada</th>
+                                <th class="px-4 py-2.5 border-r border-slate-100 text-left w-1/4">Control CRED</th>
+                                <th class="px-1 py-2.5 border-r border-slate-100">CRED-1</th>
+                                <th class="px-1 py-2.5 border-r border-slate-100">CRED-2</th>
+                                <th class="px-1 py-2.5 border-r border-slate-100">CRED-3</th>
+                                <th class="px-1 py-2.5 border-r border-slate-100">CRED-4</th>
+                                <th class="px-1 py-2.5 border-r border-slate-100">CRED-5</th>
+                                <th class="px-1 py-2.5 border-r border-slate-100">CRED-6</th>
+                                <th class="px-1 py-2.5 text-slate-500">CRED-7</th>
                             </tr>
                         </thead>
-                        <tbody id="hierroTableBody" class="divide-y divide-slate-100 text-slate-600 font-medium"></tbody>
+                        <tbody id="credTableBody" class="divide-y divide-slate-100 text-center text-slate-600 font-medium"></tbody>
                     </table>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5 mb-6">
+                <div>
+                    <h3 class="text-xs font-black text-amber-600 bg-amber-50/50 border border-amber-100/60 px-3 py-2 rounded-xl mb-3 flex items-center gap-2">
+                        <span>🧴</span> SUPLEMENTACIÓN CON HIERRO
+                    </h3>
+                    <div class="overflow-x-auto border border-slate-100 rounded-2xl">
+                        <table class="min-w-full bg-white text-[11px]">
+                            <thead class="bg-slate-50 text-slate-500 uppercase font-black text-center border-b border-slate-100">
+                                <tr>
+                                    <th class="px-3 py-2.5 border-r border-slate-100 text-left">Edad de Control</th>
+                                    <th class="px-3 py-2.5">Fecha Registrada</th>
+                                </tr>
+                            </thead>
+                            <tbody id="hierroTableBody" class="divide-y divide-slate-100 text-slate-600 font-medium"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div>
+                    <h3 class="text-xs font-black text-rose-600 bg-rose-50/50 border border-rose-100/60 px-3 py-2 rounded-xl mb-3 flex items-center gap-2">
+                        <span>🩸</span> DOSAJE DE HEMOGLOBINA
+                    </h3>
+                    <div class="overflow-x-auto border border-slate-100 rounded-2xl">
+                        <table class="min-w-full bg-white text-[11px]">
+                            <thead class="bg-slate-50 text-slate-500 uppercase font-black text-center border-b border-slate-100">
+                                <tr>
+                                    <th class="px-3 py-2.5 border-r border-slate-100 text-left">Edad Evaluada</th>
+                                    <th class="px-3 py-2.5">Resultado / Valor</th>
+                                </tr>
+                            </thead>
+                            <tbody id="hbTableBody" class="divide-y divide-slate-100 text-slate-600 font-medium"></tbody>
+                        </table>
+                    </div>
                 </div>
             </div>
 
             <div>
-                <h3 class="text-xs font-black text-rose-600 bg-rose-50/50 border border-rose-100/60 px-3 py-2 rounded-xl mb-3 flex items-center gap-2">
-                    <span>🩸</span> DOSAJE DE HEMOGLOBINA
+                <h3 class="text-xs font-black text-emerald-600 bg-emerald-50/50 border border-emerald-100/60 px-3 py-2 rounded-xl mb-3 flex items-center gap-2">
+                    <span>💉</span> ESQUEMA DE VACUNACIÓN POR GRUPOS DE EDAD
                 </h3>
                 <div class="overflow-x-auto border border-slate-100 rounded-2xl">
                     <table class="min-w-full bg-white text-[11px]">
-                        <thead class="bg-slate-50 text-slate-500 uppercase font-black text-center border-b border-slate-100">
+                        <thead class="bg-slate-50 text-slate-600 uppercase font-black text-center border-b border-slate-100">
                             <tr>
-                                <th class="px-3 py-2.5 border-r border-slate-100 text-left">Edad Evaluada</th>
-                                <th class="px-3 py-2.5">Resultado / Valor</th>
+                                <th class="px-3 py-2.5 border-r border-slate-100 text-left w-24">Grupo Edad</th>
+                                <th class="px-3 py-2.5 border-r border-slate-100 text-left">Vacuna / Biológico</th>
+                                <th class="px-2 py-2.5 border-r border-slate-100 w-28">Dosis Única</th>
+                                <th class="px-2 py-2.5 border-r border-slate-100 w-28">Dosis-1</th>
+                                <th class="px-2 py-2.5 border-r border-slate-100 w-28">Dosis-2</th>
+                                <th class="px-2 py-2.5 w-28 border-r border-slate-100">Dosis-3</th>
+                                <th class="px-2 py-2.5 w-12 bg-slate-100/50"></th>
                             </tr>
                         </thead>
-                        <tbody id="hbTableBody" class="divide-y divide-slate-100 text-slate-600 font-medium"></tbody>
+                        <tbody id="vacunasTableBody" class="divide-y divide-slate-100 text-slate-600 font-medium"></tbody>
                     </table>
                 </div>
-            </div>
-        </div>
-
-        <div>
-            <h3 class="text-xs font-black text-emerald-600 bg-emerald-50/50 border border-emerald-100/60 px-3 py-2 rounded-xl mb-3 flex items-center gap-2">
-                <span>💉</span> ESQUEMA DE VACUNACIÓN POR GRUPOS DE EDAD
-            </h3>
-            <div class="overflow-x-auto border border-slate-100 rounded-2xl">
-                <table class="min-w-full bg-white text-[11px]">
-                    <thead class="bg-slate-50 text-slate-600 uppercase font-black text-center border-b border-slate-100">
-                        <tr>
-                            <th class="px-3 py-2.5 border-r border-slate-100 text-left w-24">Grupo Edad</th>
-                            <th class="px-3 py-2.5 border-r border-slate-100 text-left">Vacuna / Biológico</th>
-                            <th class="px-2 py-2.5 border-r border-slate-100 w-28">Dosis Única</th>
-                            <th class="px-2 py-2.5 border-r border-slate-100 w-28">Dosis-1</th>
-                            <th class="px-2 py-2.5 border-r border-slate-100 w-28">Dosis-2</th>
-                            <th class="px-2 py-2.5 w-28 border-r border-slate-100">Dosis-3</th>
-                            <th class="px-2 py-2.5 w-12 bg-slate-100/50"></th>
-                        </tr>
-                    </thead>
-                    <tbody id="vacunasTableBody" class="divide-y divide-slate-100 text-slate-600 font-medium"></tbody>
-                </table>
             </div>
         </div>
 
@@ -219,8 +234,8 @@
     </div>
 
     <script>
-        const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzFJPWYyiVo1d5lJnG6LtRRkCp6pOyvfvMbApsa1GWTr02m4b2NLLvV7XyKOIyPVVcCmg/exec";
-        const SCRIPT_CITAS_URL = "https://script.google.com/macros/s/AKfycbzIcCvRp2RzrpiwVQj0I2px-uS5gGNgXlUOVhJv9Nkbzb6GqYOM0HO3a9FhQBnMIwRepA/exec";
+        const SCRIPT_CENSO = 'https://script.google.com/macros/s/AKfycbzV4-amqK-0j0KkL5D1ukGwVOMdwdzVdlUd7hnaQT3RlBDM-61tTo6oAaiXn7kYtD4xZA/exec';
+        const SCRIPT_CITAS = 'https://script.google.com/macros/s/AKfycbwLOYe1VYgfQNRR9O0xeHXSAyUYnaXYbbcKBsDBGkoOYwfrD9X_lJfZzA7dvK_1LeSk/exec';
         const SCRIPT_ATENCIONES_URL = "https://script.google.com/macros/s/AKfycbwWzBpaGTOQjReos9-82gb3PFreis79tRic3k5tB1LWbFc8bFt0PvErAObwF1M3rhtE/exec";
 
         const MAPEO_CRED = [
@@ -313,16 +328,76 @@
             return `<td class="px-1 py-2 border-r border-slate-100 bg-white font-medium text-slate-800 text-center">${val}</td>`;
         }
 
-        async function consultarFechaCitaCred(dni) {
+        function parseFechaFlexible(fechaString) {
+            if (!fechaString) return null;
+            if (!isNaN(fechaString) && Number(fechaString) > 30000) {
+                return new Date((fechaString - 25569) * 86400 * 1000);
+            }
+            let s = String(fechaString).trim();
+            let partes = s.includes('/') ? s.split('/') : s.split('-');
+            if (partes.length === 3) {
+                if (s.includes('/')) {
+                    return new Date(partes[2], partes[1] - 1, partes[0]);
+                } else {
+                    return new Date(partes[0], partes[1] - 1, partes[2]);
+                }
+            }
+            let d = new Date(s);
+            return isNaN(d.getTime()) ? null : d;
+        }
+
+        // 1. BOTÓN 1: Censo (Datos personales, nombre, fecha nac y edad)
+        async function consultarCenso() {
+            const dniBuscado = document.getElementById('dniInput').value.trim();
+            if (!dniBuscado) { alert("Por favor, escribe un DNI válido."); return; }
+
+            document.getElementById('casitaNotice').classList.add('hidden');
+            mostrarStatus(true, "Consultando Censo...");
+
+            try {
+                const resScript = await fetch(`${SCRIPT_CENSO}?dni=${dniBuscado}`, { redirect: "follow" });
+                const scriptData = await resScript.json();
+                mostrarStatus(false);
+
+                if (scriptData.error && scriptData.status === "NOT_FOUND") {
+                    document.getElementById('casitaMessage').innerText = scriptData.mensaje;
+                    document.getElementById('casitaLink').href = scriptData.enlace;
+                    document.getElementById('casitaNotice').classList.remove('hidden');
+                    return; 
+                }
+
+                // Mostrar únicamente la sección de datos personales
+                document.getElementById('areaImpresion').classList.remove('hidden');
+                document.getElementById('resNombre').innerText = scriptData.B || scriptData.nombre || '-';
+                document.getElementById('resDNI').innerText = scriptData.A || scriptData.dni || dniBuscado;
+                document.getElementById('resFechaNac').innerText = formatearValorCelda(scriptData.C || scriptData.fechaNac);
+                document.getElementById('resEdad').innerText = calcularEdadExacta(scriptData.C || scriptData.fechaNac);
+
+            } catch (error) {
+                mostrarStatus(false);
+                alert("Error al conectar con Censo: " + error.message);
+            }
+        }
+
+        // 2. BOTÓN 2: Citas (Estado, fecha y turno de la cita)
+        async function consultarCitas() {
+            const dniBuscado = document.getElementById('dniInput').value.trim();
+            if (!dniBuscado) { alert("Por favor, escribe un DNI válido."); return; }
+
             const badge = document.getElementById('badgeCitaCred');
             const lblTexto = document.getElementById('lblTextoCita');
             const lblFecha = document.getElementById('lblFechaCitaCred');
             
             badge.className = "hidden px-4 py-2 rounded-xl text-xs font-black tracking-wide border transition-all flex items-center gap-1.5 shadow-sm";
             lblFecha.innerText = "";
+            
+            // Aseguramos que el contenedor general esté visible para mostrar el badge superior de la cita
+            document.getElementById('areaImpresion').classList.remove('hidden');
+            mostrarStatus(true, "Consultando última cita...");
 
             try {
-                const response = await fetch(`${SCRIPT_CITAS_URL}?dni=${dni}`, { redirect: "follow" });
+                const response = await fetch(`${SCRIPT_CITAS}?dni=${dniBuscado}`, { redirect: "follow" });
+                mostrarStatus(false);
                 badge.classList.remove('hidden');
 
                 if (!response.ok) {
@@ -332,85 +407,78 @@
                 }
                 
                 const resJson = await response.json();
+                let registros = Array.isArray(resJson) ? resJson : (resJson.citas || resJson.data || [resJson]);
                 
-                if (!resJson || !resJson.fechaCitaCred || String(resJson.fechaCitaCred).trim() === "" || resJson.fechaCitaCred === "undefined" || resJson.fechaCitaCred === "-") {
+                let fechaUltima = null;
+                let turnoUltimo = "";
+                let fechaStringOriginal = "";
+
+                registros.forEach(reg => {
+                    let fStr = reg.J || reg.fechaCitaCred || reg.fechaCita || reg.fecha;
+                    let tStr = reg.K || reg.turno || reg.TURNO || "";
+                    if (fStr && fStr !== "-" && fStr !== "undefined") {
+                        let d = parseFechaFlexible(fStr);
+                        if (d && !isNaN(d.getTime())) {
+                            if (!fechaUltima || d > fechaUltima) {
+                                fechaUltima = d;
+                                turnoUltimo = tStr;
+                                fechaStringOriginal = fStr;
+                            }
+                        }
+                    }
+                });
+
+                if (!fechaUltima) {
                     lblTexto.innerText = "📅 NO RESERVÓ CITA CRED";
                     badge.classList.add('bg-amber-100', 'border-amber-300', 'text-amber-800');
                     return;
                 }
 
-                const fechaString = resJson.fechaCitaCred;
-                let partes = fechaString.includes('/') ? fechaString.split('/') : fechaString.split('-');
-                let fechaCita;
-                
-                if (fechaString.includes('/')) {
-                    fechaCita = new Date(partes[2], paddingCero(partes[1]) - 1, paddingCero(partes[0]));
-                } else {
-                    fechaCita = new Date(partes[0], paddingCero(partes[1]) - 1, paddingCero(partes[2]));
-                }
-
                 const hoy = new Date();
                 hoy.setHours(0, 0, 0, 0);
-                fechaCita.setHours(0, 0, 0, 0);
+                fechaUltima.setHours(0, 0, 0, 0);
 
-                if (fechaCita < hoy) {
-                    lblTexto.innerText = `📅 INASISTENTE desde el ${fechaString}`;
+                let turnoTexto = turnoUltimo ? ` [TURNO: ${turnoUltimo}]` : "";
+
+                if (fechaUltima < hoy) {
+                    lblTexto.innerText = `📅 INASISTENTE desde el ${fechaStringOriginal}${turnoTexto}`;
                     badge.classList.add('bg-rose-100', 'border-rose-400', 'text-rose-700', 'alerta-vencida');
                 } else {
-                    lblTexto.innerText = "📅 CITA CRED:";
-                    lblFecha.innerText = fechaString;
+                    lblTexto.innerText = `📅 CITA CRED${turnoTexto}:`;
+                    lblFecha.innerText = fechaStringOriginal;
                     badge.classList.add('bg-emerald-50', 'border-emerald-300', 'text-emerald-700');
                 }
             } catch (err) {
+                mostrarStatus(false);
                 console.error("Error al obtener la cita CRED:", err);
                 lblTexto.innerText = "📅 INASISTENTE";
                 badge.classList.add('bg-amber-100', 'border-amber-300', 'text-amber-800');
                 badge.classList.remove('hidden');
             }
         }
-        function paddingCero(val) { return parseInt(val, 10); }
 
-        async function buscarPorDNI() {
+        // 3. BOTÓN 3: Atenciones (Carga exclusiva de las tablas CRED, Hierro, Hemoglobina y Vacunas)
+        async function consultarAtenciones() {
             const dniBuscado = document.getElementById('dniInput').value.trim();
             if (!dniBuscado) { alert("Por favor, escribe un DNI válido."); return; }
 
-            document.getElementById('areaImpresion').classList.add('hidden');
-            
             const contenedorNoResult = document.getElementById('noResult');
             contenedorNoResult.classList.add('hidden');
             contenedorNoResult.classList.remove('flex');
 
-            document.getElementById('casitaNotice').classList.add('hidden');
-            document.getElementById('badgeCitaCred').classList.add('hidden');
-            
-            mostrarStatus(true, "Espere mientras se valida sus datos");
+            mostrarStatus(true, "Cargando tablas de atenciones CRED...");
 
             try {
-                const resScript = await fetch(`${GOOGLE_SCRIPT_URL}?dni=${dniBuscado}`, { redirect: "follow" });
-                const scriptData = await resScript.json();
-
-                if (scriptData.error && scriptData.status === "NOT_FOUND") {
-                    mostrarStatus(false);
-                    document.getElementById('casitaMessage').innerText = scriptData.mensaje;
-                    document.getElementById('casitaLink').href = scriptData.enlace;
-                    document.getElementById('casitaNotice').classList.remove('hidden');
-                    return; 
-                }
-
-                mostrarStatus(true, "...ya casi");
-                
-                consultarFechaCitaCred(dniBuscado);
-
-                // Consulta segura con seguimiento explícito de redirecciones HTTP 302
                 const resAtenciones = await fetch(`${SCRIPT_ATENCIONES_URL}?dni=${dniBuscado}`, { redirect: "follow" });
                 if (!resAtenciones.ok) throw new Error("Servidor no disponible");
 
                 const dataAtenciones = await resAtenciones.json();
-
                 mostrarStatus(false);
 
                 if (dataAtenciones && !dataAtenciones.error) {
-                    renderizarResultado(dataAtenciones);
+                    document.getElementById('areaImpresion').classList.remove('hidden');
+                    document.getElementById('seccionAtenciones').classList.remove('hidden');
+                    renderizarAtenciones(dataAtenciones);
                 } else {
                     const mensajeWA = encodeURIComponent(`Hola Lic. Carmen, buenas tardes. Consulté el DNI ${dniBuscado} en la Libreta Digital CRED y me sale que aún no está en el Padrón de Castillo Grande. Por favor, me podría apoyar con el registro?`);
                     document.getElementById('btnWhatsApp').href = `https://wa.me/51940278529?text=${mensajeWA}`;
@@ -418,10 +486,9 @@
                     contenedorNoResult.classList.remove('hidden');
                     contenedorNoResult.classList.add('flex');
                 }
-
             } catch (error) {
                 mostrarStatus(false);
-                alert("Fallo de red al conectar con BD: " + error.message);
+                alert("Fallo de red al conectar con Atenciones: " + error.message);
             }
         }
 
@@ -432,14 +499,7 @@
             if (show) statusText.innerText = text;
         }
 
-        function renderizarResultado(fila) {
-            document.getElementById('areaImpresion').classList.remove('hidden');
-
-            document.getElementById('resNombre').innerText = fila['C'] || '-';
-            document.getElementById('resDNI').innerText = fila['D'] || '-';
-            document.getElementById('resFechaNac').innerText = formatearValorCelda(fila['E']);
-            document.getElementById('resEdad').innerText = calcularEdadExacta(fila['E']);
-
+        function renderizarAtenciones(fila) {
             // 1. CRED
             const credBody = document.getElementById('credTableBody');
             credBody.innerHTML = '';
