@@ -2,7 +2,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>MODULO CITAS | Castillo Grande</title>
+    <title>MODULO CITAS | 2027</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
     <style>
@@ -735,6 +735,8 @@
             opcionesDisponibles.forEach(op => {
                 const card = document.createElement('button');
                 card.type = 'button';
+                card.dataset.fecha = op.fechaISO;
+                card.dataset.turno = op.turno;
                 const esActiva = (fechaActual === op.fechaISO && turnoActual === op.turno);
                 card.className = `slot-disponible-card${esActiva ? ' activo' : ''}`;
                 card.innerHTML = `
@@ -752,12 +754,21 @@
         }
     }
 
+    function marcarSlotActivo(fechaISO, turno) {
+        const turnoNorm = (turno || "").toString().toUpperCase().trim();
+        const cards = document.querySelectorAll('#disponibilidadCardsGrid .slot-disponible-card');
+        cards.forEach(card => {
+            const match = card.dataset.fecha === fechaISO && card.dataset.turno === turnoNorm;
+            card.classList.toggle('activo', match);
+        });
+    }
+
     function seleccionarSlotDisponible(fechaISO, turno) {
         document.getElementById('citaInput').value = fechaISO;
         document.getElementById('turnoInput').value = turno;
+        marcarSlotActivo(fechaISO, turno);
         calcularEdadCita();
         validarTodo();
-        actualizarDisponibilidadRapida();
     }
 
     // Funciones para el Modal Selector Estilo App
@@ -1323,11 +1334,11 @@
 
     document.getElementById('checkAdicional').addEventListener('change', validarTodo);
     document.getElementById('citaInput').addEventListener('change', () => {
-        actualizarDisponibilidadRapida();
+        marcarSlotActivo(document.getElementById('citaInput').value, document.getElementById('turnoInput').value);
         validarTodo();
     });
     document.getElementById('turnoInput').addEventListener('change', () => {
-        actualizarDisponibilidadRapida();
+        marcarSlotActivo(document.getElementById('citaInput').value, document.getElementById('turnoInput').value);
         validarTodo();
     });
     document.getElementById('consInput').addEventListener('change', () => {
