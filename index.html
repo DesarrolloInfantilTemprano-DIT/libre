@@ -2,24 +2,94 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Censo CSCastillo</title>
+  <title>Censo Salud</title>
   <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/materialize/1.0.0/css/materialize.min.css">
   <style>
     :root { 
       --primary-color: #00796b; 
       --secondary-color: #004d40; 
-      --modal-header-color: #3f51b5; /* Azul similar a la imagen */
+      --modal-header-color: #3f51b5;
     }
     body { background-color: #f0f4f4; color: #333; }
     .header-panel { background: linear-gradient(135deg, var(--primary-color), var(--secondary-color)); color: white; padding: 25px; border-radius: 8px 8px 0 0; margin-bottom: 20px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
     .container { margin-top: 2%; max-width: 900px; }
     .card { border-radius: 12px; overflow: hidden; }
     .btn-save { background-color: var(--primary-color) !important; width: 100%; height: 50px; font-weight: bold; font-size: 1.1rem; }
-    
-    /* ESTILOS DEL LOADER SUPERIOR */
-    #loader { display: none; background: #e0f2f1; padding: 15px; border-radius: 8px; margin-bottom: 20px; border: 1px solid #b2dfdb; }
-    #loader p { margin: 5px 0 0 0; font-weight: bold; color: var(--secondary-color); font-size: 0.95rem; }
+
+    /* LOADER FLOTANTE CIRCULAR CON PORCENTAJE */
+    #loader {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 2000;
+      background: rgba(15, 23, 42, 0.45);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    #loader.active {
+      display: flex;
+    }
+    .loader-card {
+      background: #ffffff;
+      border-radius: 20px;
+      padding: 28px 34px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-width: 220px;
+      animation: popIn 0.2s ease-out;
+    }
+    @keyframes popIn {
+      from { transform: scale(0.92); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+    .progress-ring-wrap {
+      position: relative;
+      width: 96px;
+      height: 96px;
+      margin-bottom: 14px;
+    }
+    .progress-ring {
+      width: 96px;
+      height: 96px;
+      transform: rotate(-90deg);
+    }
+    .progress-ring-bg {
+      fill: none;
+      stroke: #e0f2f1;
+      stroke-width: 8;
+    }
+    .progress-ring-fill {
+      fill: none;
+      stroke: var(--primary-color);
+      stroke-width: 8;
+      stroke-linecap: round;
+      stroke-dasharray: 251.327;
+      stroke-dashoffset: 251.327;
+      transition: stroke-dashoffset 0.22s ease-out;
+    }
+    .progress-percent {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--secondary-color);
+    }
+    #loader p {
+      margin: 0;
+      font-weight: 600;
+      color: #1f2937;
+      font-size: 0.95rem;
+      text-align: center;
+    }
 
     .section-title { font-size: 0.9rem; font-weight: bold; color: var(--primary-color); text-transform: uppercase; margin-bottom: 20px; border-bottom: 2px solid #e0e0e0; padding-bottom: 5px; }
     input.validate.invalid { border-bottom: 1px solid #ff5252 !important; box-shadow: 0 1px 0 0 #ff5252 !important; }
@@ -96,6 +166,20 @@
 </head>
 <body>
 
+<!-- LOADER FLOTANTE CIRCULAR -->
+<div id="loader" role="status" aria-live="polite">
+  <div class="loader-card">
+    <div class="progress-ring-wrap">
+      <svg class="progress-ring" viewBox="0 0 100 100">
+        <circle class="progress-ring-bg" cx="50" cy="50" r="40"></circle>
+        <circle id="loaderCircle" class="progress-ring-fill" cx="50" cy="50" r="40"></circle>
+      </svg>
+      <div id="loaderPercent" class="progress-percent">0%</div>
+    </div>
+    <p id="loaderText">Procesando información...</p>
+  </div>
+</div>
+
 <div class="container">
   <div class="card z-depth-3">
     <div class="header-panel center-align">
@@ -104,18 +188,6 @@
     </div>
     
     <div class="card-content">
-      <!-- LOADER UBICADO EN LA PARTE SUPERIOR DEL FORMULARIO -->
-      <div id="loader" class="center-align">
-        <div class="preloader-wrapper small active">
-          <div class="spinner-layer spinner-teal-only">
-            <div class="circle-clipper left"><div class="circle"></div></div>
-            <div class="gap-patch"><div class="circle"></div></div>
-            <div class="circle-clipper right"><div class="circle"></div></div>
-          </div>
-        </div>
-        <p>Procesando información...</p>
-      </div>
-
       <form id="pacienteForm" novalidate>
         <div class="row">
           <div class="input-field col s12 m8">
@@ -171,7 +243,6 @@
         <div class="row">
           <div class="input-field col s12 m8">
             <i class="material-icons prefix">map</i>
-            <!-- CAMPO DE SECTOR MEJORADO CON INTERFAZ TIPO MODAL -->
             <input id="sector" type="text" placeholder="Haga clic para seleccionar..." required class="validate" readonly onclick="abrirModalSector()">
             <label for="sector" class="active">Sector (Obligatorio)</label>
           </div>
@@ -238,9 +309,7 @@
   <div class="search-box-container">
     <input type="text" id="inputBuscarSector" class="search-input-field" placeholder="ESCRIBA PARA BUSCAR SECTOR..." onkeyup="filtrarSectores()">
   </div>
-  <div class="sector-list" id="listaSectoresContenedor">
-    <!-- Lista generada dinámicamente mediante JS -->
-  </div>
+  <div class="sector-list" id="listaSectoresContenedor"></div>
   <div class="modal-footer-custom">
     <a href="#!" class="modal-close btn-flat grey lighten-2 waves-effect" style="border-radius: 8px;">Cancelar</a>
   </div>
@@ -254,14 +323,52 @@
   let sectoresDisponibles = [];
   let modalSectorInstance = null;
 
+  // Control del loader circular flotante
+  const CIRCLE_CIRCUMFERENCE = 2 * Math.PI * 40;
+  let loaderTimer = null;
+  let loaderActual = 0;
+
+  function setLoaderProgress(pct, texto) {
+    const clamped = Math.max(0, Math.min(100, Math.round(pct)));
+    loaderActual = clamped;
+    const circle = document.getElementById('loaderCircle');
+    const label = document.getElementById('loaderPercent');
+    const textEl = document.getElementById('loaderText');
+
+    circle.style.strokeDashoffset = CIRCLE_CIRCUMFERENCE * (1 - clamped / 100);
+    label.textContent = `${clamped}%`;
+    if (texto) textEl.textContent = texto;
+  }
+
+  function mostrarLoader(texto = 'Procesando información...', tope = 90) {
+    clearInterval(loaderTimer);
+    const loader = document.getElementById('loader');
+    setLoaderProgress(8, texto);
+    loader.classList.add('active');
+
+    loaderTimer = setInterval(() => {
+      if (loaderActual < tope) {
+        const paso = loaderActual < 50 ? 7 : loaderActual < 75 ? 4 : 2;
+        setLoaderProgress(Math.min(tope, loaderActual + paso));
+      }
+    }, 180);
+  }
+
+  function ocultarLoader(textoFinal = 'Completado') {
+    clearInterval(loaderTimer);
+    setLoaderProgress(100, textoFinal);
+    setTimeout(() => {
+      document.getElementById('loader').classList.remove('active');
+      setLoaderProgress(0, 'Procesando información...');
+    }, 260);
+  }
+
   document.addEventListener('DOMContentLoaded', function() {
     M.AutoInit();
 
-    // Inicializar Modal de Sector
     const modalElem = document.getElementById('modalSector');
     modalSectorInstance = M.Modal.init(modalElem, { dismissible: true });
 
-    // Cargar sectores de forma dinámica desde ADMIN
     cargarSectoresDesdeAdmin();
 
     const fnInput = document.getElementById('fn');
@@ -272,14 +379,12 @@
       e.target.value = v;
     });
 
-    // Validación solo números para Manzana y Ficha Familiar
     ['mz', 'ffamiliar'].forEach(id => {
       document.getElementById(id).addEventListener('input', function(e) {
         this.value = this.value.replace(/[^0-9]/g, '');
       });
     });
 
-    // Validación solo números (máximo 9 dígitos) para Celular 1 y Celular 2
     ['telefono', 'telefono2'].forEach(id => {
       document.getElementById(id).addEventListener('input', function(e) {
         this.value = this.value.replace(/[^0-9]/g, '').slice(0, 9);
@@ -287,7 +392,6 @@
     });
   });
 
-  // FUNCIÓN PARA CARGAR SECTORES DESDE SCRIPT_ADMIN
   async function cargarSectoresDesdeAdmin() {
     try {
       let response = await fetch(`${SCRIPT_ADMIN}?getSectores=true`);
@@ -325,7 +429,6 @@
     }
   }
 
-  // FUNCIONES PARA EL MODAL DE SECTOR
   function cargarSectores(lista) {
     const contenedor = document.getElementById('listaSectoresContenedor');
     contenedor.innerHTML = '';
@@ -371,11 +474,11 @@
     const dni = document.getElementById('dni').value.trim();
     if(dni.length < 8) return M.toast({html: '⚠️ DNI incompleto'});
     
-    document.getElementById('loader').style.display = 'block';
+    mostrarLoader('Consultando DNI...', 92);
     try {
       const response = await fetch(`${WEB_APP_URL}?action=buscar&dni=${dni}`);
       const data = await response.json();
-      document.getElementById('loader').style.display = 'none';
+      ocultarLoader('Consulta lista');
       
       if(data && data.status === "ok") {
         document.getElementById('rowNum').value = data.row || "";
@@ -412,7 +515,7 @@
         M.FormSelect.init(elems);
       }
     } catch (error) {
-      document.getElementById('loader').style.display = 'none';
+      ocultarLoader('Error');
       M.toast({html: '❌ Error al conectar con el servidor'});
       console.error(error);
     }
@@ -489,7 +592,7 @@
       return;
     }
 
-    document.getElementById('loader').style.display = 'block';
+    mostrarLoader('Guardando censo...', 88);
     document.getElementById('btnSubmit').disabled = true;
 
     const data = {
@@ -518,14 +621,16 @@
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
         body: JSON.stringify(data)
       });
+      setLoaderProgress(65, 'Actualizando celular 1...');
 
       await fetch(`${WEB_APP_URL}?action=actualizarTel&dni=${encodeURIComponent(data.dni)}&telefono=${encodeURIComponent(telVal)}`, { mode: 'no-cors' });
 
       if (tel2Val) {
+        setLoaderProgress(85, 'Actualizando celular 2...');
         await fetch(`${WEB_APP_URL}?action=actualizarColumna&dni=${encodeURIComponent(data.dni)}&columna=TELEFONO-2&valor=${encodeURIComponent(tel2Val)}`, { mode: 'no-cors' });
       }
 
-      document.getElementById('loader').style.display = 'none';
+      ocultarLoader('Guardado');
       document.getElementById('btnSubmit').disabled = false;
       M.toast({html: '🚀 Guardado con éxito en el Censo'});
       
@@ -537,7 +642,7 @@
       M.FormSelect.init(elems);
     } catch (error) {
       console.error('Error al guardar:', error);
-      document.getElementById('loader').style.display = 'none';
+      ocultarLoader('Error');
       document.getElementById('btnSubmit').disabled = false;
       M.toast({html: '❌ Fallo al guardar los datos'});
     }
