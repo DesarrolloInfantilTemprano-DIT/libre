@@ -118,7 +118,7 @@
             padding: 4px 16px; border-radius: 20px; display: inline-block;
         }
 
-        .main-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 25px; margin-bottom: 20px; }
+        .main-layout { display: grid; grid-template-columns: 1fr 1.15fr; gap: 25px; margin-bottom: 20px; }
 
         .indicador-modo-edicion {
             display: none; background: #fffbeb; border: 2px solid #fef3c7; color: #b45309;
@@ -147,12 +147,27 @@
         }
 
         .input-group { margin-bottom: 14px; }
+        .label-row {
+            display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px;
+        }
+        .label-row label { margin-bottom: 0; }
         label { display: block; font-size: 12px; font-weight: 700; color: #4a5568; margin-bottom: 6px; }
         input, select {
             width: 100%; padding: 12px 16px; border-radius: 16px; border: 2px solid #cbd5e1;
             font-size: 14px; font-weight: 600; color: #1e293b; background-color: white; outline: none; transition: all 0.25s ease;
         }
         input:focus, select:focus { border-color: var(--primary); box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.15); }
+
+        .btn-fijar-cons {
+            border: 1.5px solid #cbd5e1; background: #ffffff; color: #475569;
+            border-radius: 999px; padding: 3px 10px; font-size: 11px; font-weight: 800;
+            cursor: pointer; display: inline-flex; align-items: center; gap: 5px; transition: all 0.18s ease;
+        }
+        .btn-fijar-cons:hover { border-color: var(--primary); color: var(--primary); }
+        .btn-fijar-cons.activo {
+            background: var(--primary); border-color: var(--primary); color: #ffffff;
+            box-shadow: 0 2px 8px rgba(79, 70, 229, 0.25);
+        }
 
         .selector-trigger-btn {
             width: 100%; padding: 12px 16px; border-radius: 16px; border: 2px solid #cbd5e1;
@@ -161,13 +176,13 @@
         }
         .selector-trigger-btn:hover { border-color: var(--primary); background: #f8fafc; }
 
-        /* Panel Fechas y Turnos Disponibles (estilo imagen de referencia, ventana de 7 días) */
+        /* Panel Matriz Fechas y Turnos Disponibles (estilo grilla + paginación de 7 días) */
         .disponibilidad-rapida-box {
             display: none;
-            background: #f4f7fb;
+            background: #ffffff;
             border: 1.5px solid #cbd5e1;
             border-radius: 20px;
-            padding: 14px 16px;
+            padding: 12px 14px;
             margin-bottom: 14px;
             box-shadow: 0 6px 16px rgba(15, 23, 42, 0.04);
         }
@@ -175,8 +190,9 @@
             display: flex;
             align-items: center;
             justify-content: space-between;
-            gap: 10px;
-            margin-bottom: 12px;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 10px;
             font-size: 11px;
             font-weight: 800;
             color: #334155;
@@ -184,71 +200,78 @@
             text-transform: uppercase;
         }
         .disponibilidad-rapida-header .titulo-izq {
-            display: flex;
-            align-items: center;
-            gap: 6px;
+            display: flex; align-items: center; gap: 6px;
         }
-        .disponibilidad-rapida-header .titulo-izq i {
-            color: #7c3aed;
+        .disponibilidad-rapida-header .titulo-izq i { color: #7c3aed; }
+        .disponibilidad-controles {
+            display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
         }
-        .disponibilidad-rapida-header .contador-opciones {
-            color: #6d28d9;
-            font-weight: 800;
-            white-space: nowrap;
+        .btn-ventana-nav {
+            border: 1.5px solid #cbd5e1; background: #f8fafc; color: #1e293b;
+            border-radius: 10px; padding: 4px 9px; font-size: 11px; font-weight: 800;
+            cursor: pointer; display: inline-flex; align-items: center; gap: 4px; transition: all 0.15s;
         }
-        .disponibilidad-cards-grid {
-            display: flex;
-            flex-wrap: nowrap;
-            gap: 10px;
-            overflow-x: auto;
-            padding-bottom: 4px;
-            scrollbar-width: thin;
+        .btn-ventana-nav:hover:not(:disabled) {
+            border-color: var(--primary); background: var(--primary-light); color: var(--primary);
         }
-        .slot-disponible-card {
-            min-width: 146px;
-            flex: 0 0 auto;
-            background: #ffffff;
-            border: 1.5px solid #cbd5e1;
-            border-radius: 16px;
-            padding: 11px 14px;
-            cursor: pointer;
-            transition: all 0.2s ease;
-            text-align: left;
-            display: flex;
-            flex-direction: column;
-            gap: 3px;
+        .btn-ventana-nav:disabled { opacity: 0.45; cursor: not-allowed; }
+        .contador-opciones {
+            color: #6d28d9; font-weight: 800; white-space: nowrap; font-size: 11px;
         }
-        .slot-disponible-card:hover {
-            border-color: #7c3aed;
-            background: #faf5ff;
-            transform: translateY(-1px);
+
+        .matriz-scroll {
+            width: 100%; overflow-x: auto; border-radius: 12px; border: 1px solid #cbd5e1;
         }
-        .slot-disponible-card.activo {
-            border-color: var(--primary);
-            background: var(--primary-light);
-            box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.14);
+        .matriz-disponibilidad {
+            width: 100%; border-collapse: collapse; font-size: 11px; text-align: center; min-width: 520px;
         }
-        .slot-fecha {
-            font-size: 13px;
-            font-weight: 800;
-            color: #0f172a;
+        .matriz-disponibilidad th.col-turno {
+            background: #8ab4f8; color: #0f172a; font-weight: 800; width: 76px;
+            border: 1px solid #6b9ce8; padding: 7px 6px;
         }
-        .slot-turno {
-            font-size: 11px;
-            font-weight: 800;
-            color: #334155;
-            text-transform: uppercase;
+        .matriz-disponibilidad th.col-fecha {
+            background: #8ab4f8; color: #0f172a; font-weight: 800;
+            border: 1px solid #6b9ce8; padding: 6px 4px; line-height: 1.15;
         }
-        .slot-cupos {
-            font-size: 11px;
-            font-weight: 700;
-            color: #059669;
+        .matriz-disponibilidad th.col-fecha small {
+            display: block; font-size: 9px; font-weight: 700; color: #1e293b;
         }
+        .matriz-disponibilidad td.celda-turno {
+            background: #f8fafc; font-weight: 800; color: #0f172a;
+            border: 1px solid #cbd5e1; padding: 7px 6px; white-space: nowrap;
+        }
+        .matriz-slot-btn {
+            width: 100%; min-height: 40px; border: 1px solid #cbd5e1; border-radius: 0;
+            background: #ffffff; cursor: pointer; display: flex; flex-direction: column;
+            align-items: center; justify-content: center; gap: 1px; padding: 4px 2px;
+            transition: all 0.15s ease;
+        }
+        .matriz-slot-btn:hover:not(:disabled) {
+            background: #eef2ff; box-shadow: inset 0 0 0 2px var(--primary);
+        }
+        .matriz-slot-btn.activo {
+            background: #dbeafe; box-shadow: inset 0 0 0 2px var(--primary);
+        }
+        .matriz-slot-btn.lleno {
+            background: #fee2e2; color: #991b1b; cursor: not-allowed;
+        }
+        .matriz-slot-btn.sin-prog {
+            background: #f8fafc; color: #94a3b8; cursor: not-allowed;
+        }
+        .slot-libres-num { font-size: 11px; font-weight: 800; color: #059669; }
+        .slot-libres-lbl { font-size: 9px; font-weight: 700; color: #334155; }
+        .matriz-slot-btn.lleno .slot-libres-num,
+        .matriz-slot-btn.lleno .slot-libres-lbl { color: #991b1b; }
+
+        .matriz-leyenda {
+            display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
+            gap: 8px; margin-top: 8px; font-size: 10px; font-weight: 700; color: #475569;
+        }
+        .leyenda-item { display: inline-flex; align-items: center; gap: 4px; }
+        .leyenda-swatch { width: 12px; height: 12px; border-radius: 3px; border: 1px solid #cbd5e1; display: inline-block; }
+
         .slot-vacio-msg {
-            font-size: 12px;
-            font-weight: 700;
-            color: #64748b;
-            padding: 6px 2px;
+            font-size: 12px; font-weight: 700; color: #64748b; padding: 10px 8px; display: block; text-align: center;
         }
 
         .btn-lupa {
@@ -399,7 +422,12 @@
                 </div>
 
                 <div class="input-group">
-                    <label>CONSULTORIO *</label>
+                    <div class="label-row">
+                        <label>CONSULTORIO *</label>
+                        <button type="button" id="btnFijarCons" class="btn-fijar-cons" onclick="toggleFijarConsultorio()" title="Mantener el mismo consultorio al cambiar de DNI">
+                            <i class="fa-solid fa-thumbtack"></i> <span id="txtFijarCons">Fijar consultorio</span>
+                        </button>
+                    </div>
                     <input type="hidden" name="CONSULTORIO" id="consInput" required>
                     <button type="button" class="selector-trigger-btn" id="btnConsTrigger" onclick="abrirSelectorConsultorio()">
                         <span id="txtConsSeleccionado">Seleccione consultorio</span>
@@ -407,15 +435,23 @@
                     </button>
                 </div>
 
-                <!-- Panel de Fechas y Turnos Disponibles (7 días contados desde hoy) -->
+                <!-- Matriz Fechas y Turnos Disponibles (bloques paginados de 7 días) -->
                 <div id="disponibilidadRapidaBox" class="disponibilidad-rapida-box">
                     <div class="disponibilidad-rapida-header">
                         <span class="titulo-izq">
-                            <i class="fa-solid fa-bolt"></i> FECHAS Y TURNOS DISPONIBLES
+                            <i class="fa-solid fa-table-cells"></i> FECHAS Y TURNOS DISPONIBLES
                         </span>
-                        <span id="contadorOpcionesDisp" class="contador-opciones">0 OPCIÓN(ES)</span>
+                        <div class="disponibilidad-controles">
+                            <button type="button" id="btnVentanaPrev" class="btn-ventana-nav" onclick="cambiarVentanaDisponibilidad(-1)" disabled>
+                                <i class="fa-solid fa-chevron-left"></i> 7d
+                            </button>
+                            <span id="contadorOpcionesDisp" class="contador-opciones">Días 1–7</span>
+                            <button type="button" id="btnVentanaNext" class="btn-ventana-nav" onclick="cambiarVentanaDisponibilidad(1)">
+                                +7 turnos <i class="fa-solid fa-chevron-right"></i>
+                            </button>
+                        </div>
                     </div>
-                    <div id="disponibilidadCardsGrid" class="disponibilidad-cards-grid">
+                    <div id="disponibilidadMatrizContainer">
                         <span class="slot-vacio-msg">Seleccione un consultorio para consultar cupos.</span>
                     </div>
                 </div>
@@ -553,10 +589,6 @@
     const SCRIPT_CENSO = 'https://script.google.com/macros/s/AKfycbzV4-amqK-0j0KkL5D1ukGwVOMdwdzVdlUd7hnaQT3RlBDM-61tTo6oAaiXn7kYtD4xZA/exec';
     const SCRIPT_ADMIN = 'https://script.google.com/macros/s/AKfycbxmqviwzICjqWFCu9S5cx0Jb4Kp3Si9CcDLmEEALkgKH6VCAmzRJ66SLtPZaBjmbbqu/exec';
 
-    /**
-     * CONFIGURACIÓN EDITABLE:
-     * Consultorios que muestran el panel rápido de 7 días desde hoy.
-     */
     const CONSULTORIOS_DISPONIBILIDAD_RAPIDA = [
         "CRED",
         "CANCER",
@@ -577,6 +609,7 @@
     ];
 
     const DIAS_VENTANA_DISPONIBILIDAD = 7;
+    const STORAGE_KEY_CONS_FIJO = 'citas_cons_fijo_2027';
 
     function normalizarConsultorio(nombre) {
         return (nombre || "").toString().toUpperCase().trim();
@@ -594,6 +627,8 @@
     let cacheTopesAdmin = null;
     let cacheTopesTimestamp = 0;
     let disponibilidadRequestSeq = 0;
+    let ventanaOffsetDias = 0;
+    let consultorioFijadoActivo = false;
 
     let selectorCallbackActual = null;
     let opcionesSelectorActual = [];
@@ -624,6 +659,49 @@
         return parts.length === 3 ? `${parts[2]}/${parts[1]}/${parts[0]}` : f;
     };
 
+    function aplicarEstadoFijarConsultorio(activo, valor = "") {
+        consultorioFijadoActivo = Boolean(activo);
+        const btn = document.getElementById('btnFijarCons');
+        const txt = document.getElementById('txtFijarCons');
+        if (consultorioFijadoActivo) {
+            btn.classList.add('activo');
+            txt.innerText = 'Fijado';
+            localStorage.setItem(STORAGE_KEY_CONS_FIJO, JSON.stringify({ activo: true, valor }));
+        } else {
+            btn.classList.remove('activo');
+            txt.innerText = 'Fijar consultorio';
+            localStorage.removeItem(STORAGE_KEY_CONS_FIJO);
+        }
+    }
+
+    function toggleFijarConsultorio() {
+        const consActual = document.getElementById('consInput').value;
+        if (!consultorioFijadoActivo) {
+            if (!consActual) {
+                lanzarModal("Primero seleccione un consultorio para fijarlo.", "⚠️");
+                return;
+            }
+            aplicarEstadoFijarConsultorio(true, consActual);
+        } else {
+            aplicarEstadoFijarConsultorio(false);
+        }
+    }
+
+    function restaurarConsultorioFijado() {
+        try {
+            const raw = localStorage.getItem(STORAGE_KEY_CONS_FIJO);
+            if (!raw) return;
+            const cfg = JSON.parse(raw);
+            if (cfg && cfg.activo && cfg.valor) {
+                document.getElementById('consInput').value = cfg.valor;
+                document.getElementById('txtConsSeleccionado').innerText = cfg.valor;
+                aplicarEstadoFijarConsultorio(true, cfg.valor);
+                ventanaOffsetDias = 0;
+                actualizarDisponibilidadRapida();
+            }
+        } catch (_) {}
+    }
+
     window.addEventListener('DOMContentLoaded', () => {
         const hoyIso = obtenerFechaLocalISO(0);
         document.getElementById('monDesde').value = hoyIso;
@@ -636,14 +714,10 @@
         try {
             const res = await fetch(`${SCRIPT_ADMIN}?getConsultorios=true`);
             const data = await res.json();
-            if (data && data.consultorios) {
+            if (data && Array.isArray(data.consultorios)) {
                 listaConsultoriosGlobal = data.consultorios;
-                const selCons = document.getElementById('consInput');
-                if (selCons && !selCons.value && listaConsultoriosGlobal.length > 0) {
-                    selCons.value = listaConsultoriosGlobal[0];
-                    document.getElementById('txtConsSeleccionado').innerText = listaConsultoriosGlobal[0];
-                    actualizarDisponibilidadRapida();
-                }
+                // No se asigna consultorio por defecto al abrir; solo se restaura si el usuario lo fijó.
+                restaurarConsultorioFijado();
             }
         } catch (e) {
             console.error("Error al cargar consultorios desde ADMIN", e);
@@ -683,32 +757,51 @@
         return (dCitas && dCitas.ocupados !== undefined) ? Number(dCitas.ocupados) : 0;
     }
 
+    function cambiarVentanaDisponibilidad(deltaBloques) {
+        const nuevoOffset = ventanaOffsetDias + (deltaBloques * DIAS_VENTANA_DISPONIBILIDAD);
+        if (nuevoOffset < 0) return;
+        ventanaOffsetDias = nuevoOffset;
+        actualizarDisponibilidadRapida();
+    }
+
     async function actualizarDisponibilidadRapida() {
         const cons = document.getElementById('consInput').value;
         const box = document.getElementById('disponibilidadRapidaBox');
-        const grid = document.getElementById('disponibilidadCardsGrid');
+        const container = document.getElementById('disponibilidadMatrizContainer');
         const badge = document.getElementById('contadorOpcionesDisp');
+        const btnPrev = document.getElementById('btnVentanaPrev');
 
         if (!cons || !esConsultorioDisponibilidadRapida(cons)) {
             box.style.display = 'none';
-            grid.innerHTML = '';
+            container.innerHTML = '';
             return;
         }
 
         const seq = ++disponibilidadRequestSeq;
         box.style.display = 'block';
+        btnPrev.disabled = ventanaOffsetDias <= 0;
         badge.innerText = 'CARGANDO...';
-        grid.innerHTML = `<span class="slot-vacio-msg"><i class="fa-solid fa-spinner fa-spin"></i> Consultando 7 días desde hoy...</span>`;
+        container.innerHTML = `<span class="slot-vacio-msg"><i class="fa-solid fa-spinner fa-spin"></i> Consultando ${DIAS_VENTANA_DISPONIBILIDAD} días...</span>`;
 
         try {
-            const hoyISO = obtenerFechaLocalISO(0);
-            const limiteISO = obtenerFechaLocalISO(DIAS_VENTANA_DISPONIBILIDAD - 1);
+            const diasVentana = [];
+            for (let i = 0; i < DIAS_VENTANA_DISPONIBILIDAD; i++) {
+                const iso = obtenerFechaLocalISO(ventanaOffsetDias + i);
+                diasVentana.push({
+                    iso,
+                    latino: aLatino(iso),
+                    corta: iso.slice(8, 10) + '/' + iso.slice(5, 7)
+                });
+            }
+
+            const inicioISO = diasVentana[0].iso;
+            const finISO = diasVentana[diasVentana.length - 1].iso;
+            badge.innerText = `${diasVentana[0].corta} – ${diasVentana[diasVentana.length - 1].corta}`;
+
             const topes = await obtenerTopesAdminCache();
             if (seq !== disponibilidadRequestSeq) return;
 
             const consNorm = normalizarConsultorio(cons);
-
-            // Deduplicar y filtrar estrictamente la ventana de 7 días contados desde hoy
             const mapaProg = new Map();
             topes.forEach(t => {
                 const fechaISO = normalizarFechaISO(t.fecha);
@@ -718,8 +811,8 @@
 
                 if (
                     consultorio === consNorm &&
-                    fechaISO >= hoyISO &&
-                    fechaISO <= limiteISO &&
+                    fechaISO >= inicioISO &&
+                    fechaISO <= finISO &&
                     (turno === 'MAÑANA' || turno === 'TARDE') &&
                     !Number.isNaN(cantidad) &&
                     cantidad > 0
@@ -728,72 +821,95 @@
                 }
             });
 
-            const programaciones = Array.from(mapaProg.values()).sort((a, b) => {
-                if (a.fechaISO !== b.fechaISO) return a.fechaISO.localeCompare(b.fechaISO);
-                return a.turno === 'MAÑANA' ? -1 : 1;
-            });
+            const slotsProg = Array.from(mapaProg.values());
+            const ocupadosMap = new Map();
 
-            // Consulta paralela de ocupados para evitar lentitud secuencial
-            const resultados = await Promise.all(
-                programaciones.map(async (prog) => {
+            await Promise.all(
+                slotsProg.map(async (prog) => {
                     let ocupados = 0;
                     try {
                         ocupados = await obtenerOcupadosSlot(prog.fechaISO, prog.turno, cons);
                     } catch (_) {
                         ocupados = 0;
                     }
-                    return {
-                        fechaISO: prog.fechaISO,
-                        fechaLatino: aLatino(prog.fechaISO),
-                        turno: prog.turno,
-                        libres: prog.cantidad - ocupados
-                    };
+                    ocupadosMap.set(`${prog.fechaISO}|${prog.turno}`, ocupados);
                 })
             );
 
             if (seq !== disponibilidadRequestSeq) return;
 
-            const opcionesDisponibles = resultados.filter(op => op.libres > 0);
-            badge.innerText = `${opcionesDisponibles.length} OPCIÓN(ES)`;
-
-            if (opcionesDisponibles.length === 0) {
-                grid.innerHTML = `<span class="slot-vacio-msg">No hay cupos libres en los próximos 7 días para ${cons}.</span>`;
-                return;
-            }
-
             const fechaActual = document.getElementById('citaInput').value;
             const turnoActual = (document.getElementById('turnoInput').value || "").toUpperCase().trim();
 
-            grid.innerHTML = '';
-            opcionesDisponibles.forEach(op => {
-                const card = document.createElement('button');
-                card.type = 'button';
-                card.dataset.fecha = op.fechaISO;
-                card.dataset.turno = op.turno;
-                const esActiva = (fechaActual === op.fechaISO && turnoActual === op.turno);
-                card.className = `slot-disponible-card${esActiva ? ' activo' : ''}`;
-                card.innerHTML = `
-                    <span class="slot-fecha">${op.fechaLatino}</span>
-                    <span class="slot-turno">${op.turno}</span>
-                    <span class="slot-cupos">${op.libres} cupo(s) libre(s)</span>
-                `;
-                card.onclick = () => seleccionarSlotDisponible(op.fechaISO, op.turno);
-                grid.appendChild(card);
-            });
+            const construirFilaTurno = (turnoLabel) => {
+                const celdas = diasVentana.map(d => {
+                    const key = `${d.iso}|${turnoLabel}`;
+                    const prog = mapaProg.get(key);
+                    if (!prog) {
+                        return `<td><button type="button" class="matriz-slot-btn sin-prog" disabled title="${d.latino} · ${turnoLabel} · Sin programación">—</button></td>`;
+                    }
+                    const ocupados = ocupadosMap.get(key) || 0;
+                    const libres = Math.max(0, prog.cantidad - ocupados);
+                    const esActiva = (fechaActual === d.iso && turnoActual === turnoLabel);
+
+                    if (libres <= 0) {
+                        return `<td><button type="button" class="matriz-slot-btn lleno" disabled title="${d.latino} · ${turnoLabel} · Cupos llenos"><span class="slot-libres-num">0</span><span class="slot-libres-lbl">lleno</span></button></td>`;
+                    }
+                    return `<td>
+                        <button type="button"
+                            class="matriz-slot-btn${esActiva ? ' activo' : ''}"
+                            data-fecha="${d.iso}"
+                            data-turno="${turnoLabel}"
+                            title="${d.latino} · ${turnoLabel} · ${libres} de ${prog.cantidad} libres"
+                            onclick="seleccionarSlotDisponible('${d.iso}', '${turnoLabel}')">
+                            <span class="slot-libres-num">${libres}</span>
+                            <span class="slot-libres-lbl">libres</span>
+                        </button>
+                    </td>`;
+                }).join('');
+
+                return `<tr><td class="celda-turno">${turnoLabel}</td>${celdas}</tr>`;
+            };
+
+            const headersFecha = diasVentana.map(d =>
+                `<th class="col-fecha" title="${d.latino}">${d.corta}<small>${d.iso.slice(0, 4)}</small></th>`
+            ).join('');
+
+            container.innerHTML = `
+                <div class="matriz-scroll">
+                    <table class="matriz-disponibilidad">
+                        <thead>
+                            <tr>
+                                <th class="col-turno">TURNO</th>
+                                ${headersFecha}
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${construirFilaTurno('MAÑANA')}
+                            ${construirFilaTurno('TARDE')}
+                        </tbody>
+                    </table>
+                </div>
+                <div class="matriz-leyenda">
+                    <span class="leyenda-item"><span class="leyenda-swatch" style="background:#ffffff;"></span> Cupos libres (clic para elegir)</span>
+                    <span class="leyenda-item"><span class="leyenda-swatch" style="background:#fee2e2;"></span> Sin cupos</span>
+                    <span class="leyenda-item"><span class="leyenda-swatch" style="background:#f8fafc;"></span> No programado</span>
+                </div>
+            `;
         } catch (e) {
             if (seq !== disponibilidadRequestSeq) return;
             console.error("Error al consultar disponibilidad rápida:", e);
-            badge.innerText = '0 OPCIÓN(ES)';
-            grid.innerHTML = `<span class="slot-vacio-msg">No se pudo cargar la disponibilidad desde el sistema.</span>`;
+            badge.innerText = 'Error';
+            container.innerHTML = `<span class="slot-vacio-msg">No se pudo cargar la disponibilidad desde el sistema.</span>`;
         }
     }
 
     function marcarSlotActivo(fechaISO, turno) {
         const turnoNorm = (turno || "").toString().toUpperCase().trim();
-        const cards = document.querySelectorAll('#disponibilidadCardsGrid .slot-disponible-card');
-        cards.forEach(card => {
-            const match = card.dataset.fecha === fechaISO && card.dataset.turno === turnoNorm;
-            card.classList.toggle('activo', match);
+        const btns = document.querySelectorAll('#disponibilidadMatrizContainer .matriz-slot-btn[data-fecha]');
+        btns.forEach(btn => {
+            const match = btn.dataset.fecha === fechaISO && btn.dataset.turno === turnoNorm;
+            btn.classList.toggle('activo', match);
         });
     }
 
@@ -849,6 +965,10 @@
         abrirAppSelector("Seleccionar Consultorio", listaConsultoriosGlobal, (val) => {
             document.getElementById('consInput').value = val;
             document.getElementById('txtConsSeleccionado').innerText = val;
+            if (consultorioFijadoActivo) {
+                aplicarEstadoFijarConsultorio(true, val);
+            }
+            ventanaOffsetDias = 0;
             actualizarDisponibilidadRapida();
             validarTodo();
         });
@@ -1358,6 +1478,7 @@
         validarTodo();
     });
     document.getElementById('consInput').addEventListener('change', () => {
+        ventanaOffsetDias = 0;
         actualizarDisponibilidadRapida();
         validarTodo();
     });
