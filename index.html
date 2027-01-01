@@ -2,7 +2,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>MODULO CITAS | V. 2027</title>
+    <title>MODULO V2. 2027</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
     <style>
@@ -157,6 +157,17 @@
             font-size: 14px; font-weight: 600; color: #1e293b; background-color: white; outline: none; transition: all 0.25s ease;
         }
         input:focus, select:focus { border-color: var(--primary); box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.15); }
+        input.solo-seleccion, select.solo-seleccion {
+            background-color: #f1f5f9;
+            color: #0f172a;
+            cursor: not-allowed;
+            border-color: #cbd5e1;
+        }
+        select.solo-seleccion {
+            pointer-events: none;
+            appearance: none;
+            -webkit-appearance: none;
+        }
 
         .btn-fijar-cons {
             border: 1.5px solid #cbd5e1; background: #ffffff; color: #475569;
@@ -482,21 +493,21 @@
                     </button>
                 </div>
 
-                <!-- Matriz Fechas y Turnos Disponibles (bloques paginados de 7 días + rango rápido) -->
+                <!-- Matriz Fechas y Turnos Disponibles (carga solo al elegir rango) -->
                 <div id="disponibilidadRapidaBox" class="disponibilidad-rapida-box">
                     <div class="disponibilidad-rapida-header">
                         <span class="titulo-izq">
                             <i class="fa-solid fa-table-cells"></i> FECHAS Y TURNOS DISPONIBLES
                         </span>
                         <div class="disponibilidad-controles">
-                            <button type="button" id="btnVentanaHoy" class="btn-ventana-nav" onclick="irVentanaHoy()" title="Volver a hoy">
+                            <button type="button" id="btnVentanaHoy" class="btn-ventana-nav" onclick="irVentanaHoy()" title="Cargar 7 días desde hoy">
                                 Hoy
                             </button>
                             <button type="button" id="btnVentanaPrev" class="btn-ventana-nav" onclick="cambiarVentanaDisponibilidad(-1)" disabled>
                                 <i class="fa-solid fa-chevron-left"></i> 7d
                             </button>
-                            <span id="contadorOpcionesDisp" class="contador-opciones">01/01 – 07/01</span>
-                            <button type="button" id="btnVentanaNext" class="btn-ventana-nav" onclick="cambiarVentanaDisponibilidad(1)">
+                            <span id="contadorOpcionesDisp" class="contador-opciones">Elija rango</span>
+                            <button type="button" id="btnVentanaNext" class="btn-ventana-nav" onclick="cambiarVentanaDisponibilidad(1)" disabled>
                                 +7 turnos <i class="fa-solid fa-chevron-right"></i>
                             </button>
                         </div>
@@ -511,22 +522,28 @@
                             Al:
                             <input type="date" id="dispFechaHasta" readonly title="Se calcula automáticamente a 7 días desde la fecha inicial">
                         </label>
-                        <span class="rango-nota-7d">Bloque fijo de 7 días</span>
+                        <span class="rango-nota-7d">Elija "Desde" para consultar 7 días</span>
                     </div>
 
                     <div id="disponibilidadMatrizContainer">
-                        <span class="slot-vacio-msg">Seleccione un consultorio para consultar cupos.</span>
+                        <span class="slot-vacio-msg">Seleccione un rango de fechas para consultar cupos.</span>
                     </div>
                 </div>
 
                 <div style="display:grid; grid-template-columns: 1fr 1fr; gap:12px;">
                     <div class="input-group">
-                        <label>FECHA CITA *</label>
-                        <input type="date" id="citaInput" required>
+                        <div class="label-row">
+                            <label>FECHA CITA *</label>
+                            <button type="button" id="btnFijarFecha" class="btn-fijar-cons" onclick="toggleFijarFecha()" title="Mantener la fecha seleccionada al cambiar de DNI">
+                                <i class="fa-solid fa-thumbtack"></i> <span id="txtFijarFecha">Fijar fecha</span>
+                            </button>
+                        </div>
+                        <input type="date" id="citaInput" class="solo-seleccion" readonly tabindex="-1" required title="Seleccione una fecha desde la matriz superior">
                     </div>
                     <div class="input-group">
                         <label>TURNO *</label>
-                        <select name="TURNO" id="turnoInput" required>
+                        <select name="TURNO" id="turnoInput" class="solo-seleccion" tabindex="-1" required title="Seleccione un turno desde la matriz superior">
+                            <option value="">-- Seleccione en matriz --</option>
                             <option value="MAÑANA">MAÑANA</option>
                             <option value="TARDE">TARDE</option>
                         </select>
@@ -673,6 +690,7 @@
 
     const DIAS_VENTANA_DISPONIBILIDAD = 7;
     const STORAGE_KEY_CONS_FIJO = 'citas_cons_fijo_2027';
+    const STORAGE_KEY_FECHA_FIJA = 'citas_fecha_fija_2027';
 
     function normalizarConsultorio(nombre) {
         return (nombre || "").toString().toUpperCase().trim();
@@ -691,7 +709,9 @@
     let cacheTopesTimestamp = 0;
     let disponibilidadRequestSeq = 0;
     let ventanaInicioISO = null;
+    let rangoElegidoPorUsuario = false;
     let consultorioFijadoActivo = false;
+    let fechaFijadaActiva = false;
 
     let selectorCallbackActual = null;
     let opcionesSelectorActual = [];
@@ -728,10 +748,47 @@
         return parts.length === 3 ? `${parts[2]}/${parts[1]}/${parts[0]}` : f;
     };
 
+    function prepararPanelDisponibilidadSinCargar() {
+        const cons = document.getElementById('consInput').value;
+        const box = document.getElementById('disponibilidadRapidaBox');
+        const container = document.getElementById('disponibilidadMatrizContainer');
+        const badge = document.getElementById('contadorOpcionesDisp');
+        const btnPrev = document.getElementById('btnVentanaPrev');
+        const btnNext = document.getElementById('btnVentanaNext');
+        const inpDesde = document.getElementById('dispFechaDesde');
+        const inpHasta = document.getElementById('dispFechaHasta');
+
+        if (!cons || !esConsultorioDisponibilidadRapida(cons)) {
+            box.style.display = 'none';
+            container.innerHTML = '';
+            return;
+        }
+
+        const hoyISO = obtenerFechaLocalISO(0);
+        box.style.display = 'block';
+        if (inpDesde) {
+            inpDesde.min = hoyISO;
+            if (!rangoElegidoPorUsuario) {
+                inpDesde.value = '';
+            }
+        }
+        if (inpHasta && !rangoElegidoPorUsuario) {
+            inpHasta.value = '';
+        }
+        if (!rangoElegidoPorUsuario) {
+            ventanaInicioISO = null;
+            badge.innerText = 'Elija rango';
+            btnPrev.disabled = true;
+            btnNext.disabled = true;
+            container.innerHTML = `<span class="slot-vacio-msg">Seleccione una fecha en "Desde" para consultar 7 días.</span>`;
+        }
+    }
+
     function sincronizarInputsRango7Dias(inicioISO) {
         const hoyISO = obtenerFechaLocalISO(0);
         const inicioValido = (inicioISO && inicioISO >= hoyISO) ? inicioISO : hoyISO;
         ventanaInicioISO = inicioValido;
+        rangoElegidoPorUsuario = true;
         const finISO = obtenerFechaLocalISO(DIAS_VENTANA_DISPONIBILIDAD - 1, inicioValido);
 
         const inpDesde = document.getElementById('dispFechaDesde');
@@ -747,7 +804,11 @@
     }
 
     function aplicarRangoDesdeInput(fechaISO) {
-        if (!fechaISO) return;
+        if (!fechaISO) {
+            rangoElegidoPorUsuario = false;
+            prepararPanelDisponibilidadSinCargar();
+            return;
+        }
         const hoyISO = obtenerFechaLocalISO(0);
         if (fechaISO < hoyISO) {
             lanzarModal("El rango debe iniciar desde hoy o una fecha posterior.", "⚠️");
@@ -791,17 +852,60 @@
         }
     }
 
-    function restaurarConsultorioFijado() {
+    function aplicarEstadoFijarFecha(activo, fecha = "", turno = "") {
+        fechaFijadaActiva = Boolean(activo);
+        const btn = document.getElementById('btnFijarFecha');
+        const txt = document.getElementById('txtFijarFecha');
+        if (fechaFijadaActiva) {
+            btn.classList.add('activo');
+            txt.innerText = 'Fijada';
+            localStorage.setItem(STORAGE_KEY_FECHA_FIJA, JSON.stringify({ activo: true, fecha, turno }));
+        } else {
+            btn.classList.remove('activo');
+            txt.innerText = 'Fijar fecha';
+            localStorage.removeItem(STORAGE_KEY_FECHA_FIJA);
+        }
+    }
+
+    function toggleFijarFecha() {
+        const fechaActual = document.getElementById('citaInput').value;
+        const turnoActual = document.getElementById('turnoInput').value;
+        if (!fechaFijadaActiva) {
+            if (!fechaActual) {
+                lanzarModal("Primero seleccione una fecha en la matriz para fijarla.", "⚠️");
+                return;
+            }
+            aplicarEstadoFijarFecha(true, fechaActual, turnoActual);
+        } else {
+            aplicarEstadoFijarFecha(false);
+        }
+    }
+
+    function restaurarFijados() {
         try {
-            const raw = localStorage.getItem(STORAGE_KEY_CONS_FIJO);
-            if (!raw) return;
-            const cfg = JSON.parse(raw);
-            if (cfg && cfg.activo && cfg.valor) {
-                document.getElementById('consInput').value = cfg.valor;
-                document.getElementById('txtConsSeleccionado').innerText = cfg.valor;
-                aplicarEstadoFijarConsultorio(true, cfg.valor);
-                sincronizarInputsRango7Dias(obtenerFechaLocalISO(0));
-                actualizarDisponibilidadRapida();
+            const rawCons = localStorage.getItem(STORAGE_KEY_CONS_FIJO);
+            if (rawCons) {
+                const cfgCons = JSON.parse(rawCons);
+                if (cfgCons && cfgCons.activo && cfgCons.valor) {
+                    document.getElementById('consInput').value = cfgCons.valor;
+                    document.getElementById('txtConsSeleccionado').innerText = cfgCons.valor;
+                    aplicarEstadoFijarConsultorio(true, cfgCons.valor);
+                    prepararPanelDisponibilidadSinCargar();
+                }
+            }
+        } catch (_) {}
+
+        try {
+            const rawFecha = localStorage.getItem(STORAGE_KEY_FECHA_FIJA);
+            if (rawFecha) {
+                const cfgFecha = JSON.parse(rawFecha);
+                if (cfgFecha && cfgFecha.activo && cfgFecha.fecha) {
+                    document.getElementById('citaInput').value = cfgFecha.fecha;
+                    if (cfgFecha.turno) {
+                        document.getElementById('turnoInput').value = cfgFecha.turno;
+                    }
+                    aplicarEstadoFijarFecha(true, cfgFecha.fecha, cfgFecha.turno || "");
+                }
             }
         } catch (_) {}
     }
@@ -810,7 +914,6 @@
         const hoyIso = obtenerFechaLocalISO(0);
         document.getElementById('monDesde').value = hoyIso;
         document.getElementById('monHasta').value = hoyIso;
-        sincronizarInputsRango7Dias(hoyIso);
         cargarConsultoriosDinamicos();
         cargarProfesionalesAdmin();
     });
@@ -821,7 +924,10 @@
             const data = await res.json();
             if (data && Array.isArray(data.consultorios)) {
                 listaConsultoriosGlobal = data.consultorios;
-                restaurarConsultorioFijado();
+                restaurarFijados();
+                if (document.getElementById('consInput').value && document.getElementById('citaInput').value) {
+                    validarTodo();
+                }
             }
         } catch (e) {
             console.error("Error al cargar consultorios desde ADMIN", e);
@@ -862,9 +968,9 @@
     }
 
     function cambiarVentanaDisponibilidad(deltaBloques) {
+        if (!rangoElegidoPorUsuario || !ventanaInicioISO) return;
         const hoyISO = obtenerFechaLocalISO(0);
-        const baseActual = ventanaInicioISO || hoyISO;
-        const candidataISO = obtenerFechaLocalISO(deltaBloques * DIAS_VENTANA_DISPONIBILIDAD, baseActual);
+        const candidataISO = obtenerFechaLocalISO(deltaBloques * DIAS_VENTANA_DISPONIBILIDAD, ventanaInicioISO);
         const nuevaInicioISO = candidataISO < hoyISO ? hoyISO : candidataISO;
         sincronizarInputsRango7Dias(nuevaInicioISO);
         actualizarDisponibilidadRapida();
@@ -876,7 +982,7 @@
         const container = document.getElementById('disponibilidadMatrizContainer');
         const badge = document.getElementById('contadorOpcionesDisp');
         const btnPrev = document.getElementById('btnVentanaPrev');
-        const btnHoy = document.getElementById('btnVentanaHoy');
+        const btnNext = document.getElementById('btnVentanaNext');
 
         if (!cons || !esConsultorioDisponibilidadRapida(cons)) {
             box.style.display = 'none';
@@ -884,13 +990,18 @@
             return;
         }
 
+        if (!rangoElegidoPorUsuario || !ventanaInicioISO) {
+            prepararPanelDisponibilidadSinCargar();
+            return;
+        }
+
         const seq = ++disponibilidadRequestSeq;
         box.style.display = 'block';
 
         const hoyISO = obtenerFechaLocalISO(0);
-        const { inicioISO, finISO } = sincronizarInputsRango7Dias(ventanaInicioISO || hoyISO);
+        const { inicioISO, finISO } = sincronizarInputsRango7Dias(ventanaInicioISO);
         btnPrev.disabled = inicioISO <= hoyISO;
-        btnHoy.disabled = inicioISO <= hoyISO;
+        btnNext.disabled = false;
 
         badge.innerText = 'CARGANDO...';
         container.innerHTML = `<span class="slot-vacio-msg"><i class="fa-solid fa-spinner fa-spin"></i> Consultando ${DIAS_VENTANA_DISPONIBILIDAD} días...</span>`;
@@ -1026,6 +1137,9 @@
     function seleccionarSlotDisponible(fechaISO, turno) {
         document.getElementById('citaInput').value = fechaISO;
         document.getElementById('turnoInput').value = turno;
+        if (fechaFijadaActiva) {
+            aplicarEstadoFijarFecha(true, fechaISO, turno);
+        }
         marcarSlotActivo(fechaISO, turno);
         calcularEdadCita();
         validarTodo();
@@ -1078,8 +1192,14 @@
             if (consultorioFijadoActivo) {
                 aplicarEstadoFijarConsultorio(true, val);
             }
-            sincronizarInputsRango7Dias(obtenerFechaLocalISO(0));
-            actualizarDisponibilidadRapida();
+            if (!fechaFijadaActiva) {
+                document.getElementById('citaInput').value = '';
+                document.getElementById('turnoInput').value = '';
+                document.getElementById('edadInput').value = '';
+            }
+            rangoElegidoPorUsuario = false;
+            ventanaInicioISO = null;
+            prepararPanelDisponibilidadSinCargar();
             validarTodo();
         });
     }
@@ -1203,9 +1323,11 @@
         document.getElementById('esEdicion').value = "true";
         document.getElementById('fechaOriginal').value = fecha;
         
+        let fechaISO = "";
         const partes = fecha.split("/");
         if (partes.length === 3) {
-            document.getElementById('citaInput').value = `${partes[2]}-${partes[1].padStart(2,'0')}-${partes[0].padStart(2,'0')}`;
+            fechaISO = `${partes[2]}-${partes[1].padStart(2,'0')}-${partes[0].padStart(2,'0')}`;
+            document.getElementById('citaInput').value = fechaISO;
         }
         
         document.getElementById('consInput').value = consultorio;
@@ -1218,6 +1340,9 @@
         btn.style.background = "linear-gradient(135deg, var(--warning), #f59e0b)";
         
         document.getElementById('citaInput').scrollIntoView({ behavior: 'smooth' });
+        if (fechaISO) {
+            sincronizarInputsRango7Dias(fechaISO);
+        }
         actualizarDisponibilidadRapida();
         validarTodo();
     }
@@ -1508,7 +1633,7 @@
         const esEdit = document.getElementById('esEdicion').value === "true";
         const fechaOrig = document.getElementById('fechaOriginal').value;
         
-        if(!fecha || !cons) return;
+        if(!fecha || !turno || !cons) return;
 
         const fLatino = aLatino(fecha);
 
@@ -1579,22 +1704,15 @@
     };
 
     document.getElementById('checkAdicional').addEventListener('change', validarTodo);
-    document.getElementById('citaInput').addEventListener('change', () => {
-        marcarSlotActivo(document.getElementById('citaInput').value, document.getElementById('turnoInput').value);
-        validarTodo();
-    });
-    document.getElementById('turnoInput').addEventListener('change', () => {
-        marcarSlotActivo(document.getElementById('citaInput').value, document.getElementById('turnoInput').value);
-        validarTodo();
-    });
-    document.getElementById('consInput').addEventListener('change', () => {
-        sincronizarInputsRango7Dias(obtenerFechaLocalISO(0));
-        actualizarDisponibilidadRapida();
-        validarTodo();
-    });
 
     document.getElementById('citaForm').addEventListener('submit', async function(e) {
         e.preventDefault();
+        const fechaSel = document.getElementById('citaInput').value;
+        const turnoSel = document.getElementById('turnoInput').value;
+        if (!fechaSel || !turnoSel) {
+            lanzarModal("Seleccione la fecha y turno desde la matriz de disponibilidad.", "⚠️");
+            return;
+        }
         if(document.getElementById('edadInput').value === "") {
             lanzarModal("Verifique las fechas.", "⚠️");
             return;
@@ -1609,7 +1727,7 @@
         btn.disabled = true; btn.innerText = esEdit ? "ACTUALIZANDO..." : "REGISTRANDO...";
 
         document.getElementById('finalNac').value = document.getElementById('nacInput').value;
-        document.getElementById('finalCita').value = aLatino(document.getElementById('citaInput').value);
+        document.getElementById('finalCita').value = aLatino(fechaSel);
 
         const formData = new FormData(this);
         const params = new URLSearchParams();
