@@ -176,7 +176,7 @@
         }
         .selector-trigger-btn:hover { border-color: var(--primary); background: #f8fafc; }
 
-        /* Panel Matriz Fechas y Turnos Disponibles (estilo grilla + paginación de 7 días) */
+        /* Panel Matriz Fechas y Turnos Disponibles */
         .disponibilidad-rapida-box {
             display: none;
             background: #ffffff;
@@ -217,6 +217,52 @@
         .btn-ventana-nav:disabled { opacity: 0.45; cursor: not-allowed; }
         .contador-opciones {
             color: #6d28d9; font-weight: 800; white-space: nowrap; font-size: 11px;
+        }
+
+        /* Barra de búsqueda por rango de 7 días */
+        .rango-busqueda-bar {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 14px;
+            padding: 8px 10px;
+            margin-bottom: 10px;
+            font-size: 11px;
+            font-weight: 700;
+            color: #334155;
+        }
+        .rango-busqueda-bar label {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            margin: 0;
+            font-size: 11px;
+            font-weight: 800;
+            color: #475569;
+        }
+        .rango-busqueda-bar input[type="date"] {
+            width: auto;
+            min-width: 126px;
+            padding: 5px 8px;
+            border-radius: 10px;
+            border: 1.5px solid #cbd5e1;
+            font-size: 11px;
+            font-weight: 700;
+            background: #ffffff;
+        }
+        .rango-busqueda-bar input[type="date"][readonly] {
+            background: #eef2ff;
+            color: #3730a3;
+            border-color: #c7d2fe;
+        }
+        .rango-nota-7d {
+            margin-left: auto;
+            color: #64748b;
+            font-size: 10px;
+            font-weight: 700;
         }
 
         .matriz-scroll {
@@ -310,6 +356,7 @@
             .main-layout { grid-template-columns: 1fr; gap: 15px; }
             .monitor-filters { grid-template-columns: 1fr 1fr; }
             .btn-acciones-monitor { flex-direction: column; }
+            .rango-nota-7d { margin-left: 0; width: 100%; }
         }
     </style>
 </head>
@@ -435,22 +482,38 @@
                     </button>
                 </div>
 
-                <!-- Matriz Fechas y Turnos Disponibles (bloques paginados de 7 días) -->
+                <!-- Matriz Fechas y Turnos Disponibles (bloques paginados de 7 días + rango rápido) -->
                 <div id="disponibilidadRapidaBox" class="disponibilidad-rapida-box">
                     <div class="disponibilidad-rapida-header">
                         <span class="titulo-izq">
                             <i class="fa-solid fa-table-cells"></i> FECHAS Y TURNOS DISPONIBLES
                         </span>
                         <div class="disponibilidad-controles">
+                            <button type="button" id="btnVentanaHoy" class="btn-ventana-nav" onclick="irVentanaHoy()" title="Volver a hoy">
+                                Hoy
+                            </button>
                             <button type="button" id="btnVentanaPrev" class="btn-ventana-nav" onclick="cambiarVentanaDisponibilidad(-1)" disabled>
                                 <i class="fa-solid fa-chevron-left"></i> 7d
                             </button>
-                            <span id="contadorOpcionesDisp" class="contador-opciones">Días 1–7</span>
+                            <span id="contadorOpcionesDisp" class="contador-opciones">01/01 – 07/01</span>
                             <button type="button" id="btnVentanaNext" class="btn-ventana-nav" onclick="cambiarVentanaDisponibilidad(1)">
                                 +7 turnos <i class="fa-solid fa-chevron-right"></i>
                             </button>
                         </div>
                     </div>
+
+                    <div class="rango-busqueda-bar">
+                        <label for="dispFechaDesde">
+                            <i class="fa-regular fa-calendar"></i> Desde:
+                            <input type="date" id="dispFechaDesde" onchange="aplicarRangoDesdeInput(this.value)">
+                        </label>
+                        <label for="dispFechaHasta">
+                            Al:
+                            <input type="date" id="dispFechaHasta" readonly title="Se calcula automáticamente a 7 días desde la fecha inicial">
+                        </label>
+                        <span class="rango-nota-7d">Bloque fijo de 7 días</span>
+                    </div>
+
                     <div id="disponibilidadMatrizContainer">
                         <span class="slot-vacio-msg">Seleccione un consultorio para consultar cupos.</span>
                     </div>
@@ -627,14 +690,20 @@
     let cacheTopesAdmin = null;
     let cacheTopesTimestamp = 0;
     let disponibilidadRequestSeq = 0;
-    let ventanaOffsetDias = 0;
+    let ventanaInicioISO = null;
     let consultorioFijadoActivo = false;
 
     let selectorCallbackActual = null;
     let opcionesSelectorActual = [];
 
-    function obtenerFechaLocalISO(offsetDias = 0) {
-        const f = new Date();
+    function obtenerFechaLocalISO(offsetDias = 0, baseISO = null) {
+        let f;
+        if (baseISO && /^\d{4}-\d{2}-\d{2}$/.test(baseISO)) {
+            const [y, m, d] = baseISO.split('-').map(Number);
+            f = new Date(y, m - 1, d);
+        } else {
+            f = new Date();
+        }
         f.setDate(f.getDate() + offsetDias);
         const y = f.getFullYear();
         const m = String(f.getMonth() + 1).padStart(2, '0');
@@ -658,6 +727,41 @@
         const parts = f.split("-");
         return parts.length === 3 ? `${parts[2]}/${parts[1]}/${parts[0]}` : f;
     };
+
+    function sincronizarInputsRango7Dias(inicioISO) {
+        const hoyISO = obtenerFechaLocalISO(0);
+        const inicioValido = (inicioISO && inicioISO >= hoyISO) ? inicioISO : hoyISO;
+        ventanaInicioISO = inicioValido;
+        const finISO = obtenerFechaLocalISO(DIAS_VENTANA_DISPONIBILIDAD - 1, inicioValido);
+
+        const inpDesde = document.getElementById('dispFechaDesde');
+        const inpHasta = document.getElementById('dispFechaHasta');
+        if (inpDesde) {
+            inpDesde.min = hoyISO;
+            inpDesde.value = inicioValido;
+        }
+        if (inpHasta) {
+            inpHasta.value = finISO;
+        }
+        return { inicioISO: inicioValido, finISO };
+    }
+
+    function aplicarRangoDesdeInput(fechaISO) {
+        if (!fechaISO) return;
+        const hoyISO = obtenerFechaLocalISO(0);
+        if (fechaISO < hoyISO) {
+            lanzarModal("El rango debe iniciar desde hoy o una fecha posterior.", "⚠️");
+            sincronizarInputsRango7Dias(hoyISO);
+        } else {
+            sincronizarInputsRango7Dias(fechaISO);
+        }
+        actualizarDisponibilidadRapida();
+    }
+
+    function irVentanaHoy() {
+        sincronizarInputsRango7Dias(obtenerFechaLocalISO(0));
+        actualizarDisponibilidadRapida();
+    }
 
     function aplicarEstadoFijarConsultorio(activo, valor = "") {
         consultorioFijadoActivo = Boolean(activo);
@@ -696,7 +800,7 @@
                 document.getElementById('consInput').value = cfg.valor;
                 document.getElementById('txtConsSeleccionado').innerText = cfg.valor;
                 aplicarEstadoFijarConsultorio(true, cfg.valor);
-                ventanaOffsetDias = 0;
+                sincronizarInputsRango7Dias(obtenerFechaLocalISO(0));
                 actualizarDisponibilidadRapida();
             }
         } catch (_) {}
@@ -706,6 +810,7 @@
         const hoyIso = obtenerFechaLocalISO(0);
         document.getElementById('monDesde').value = hoyIso;
         document.getElementById('monHasta').value = hoyIso;
+        sincronizarInputsRango7Dias(hoyIso);
         cargarConsultoriosDinamicos();
         cargarProfesionalesAdmin();
     });
@@ -716,7 +821,6 @@
             const data = await res.json();
             if (data && Array.isArray(data.consultorios)) {
                 listaConsultoriosGlobal = data.consultorios;
-                // No se asigna consultorio por defecto al abrir; solo se restaura si el usuario lo fijó.
                 restaurarConsultorioFijado();
             }
         } catch (e) {
@@ -758,9 +862,11 @@
     }
 
     function cambiarVentanaDisponibilidad(deltaBloques) {
-        const nuevoOffset = ventanaOffsetDias + (deltaBloques * DIAS_VENTANA_DISPONIBILIDAD);
-        if (nuevoOffset < 0) return;
-        ventanaOffsetDias = nuevoOffset;
+        const hoyISO = obtenerFechaLocalISO(0);
+        const baseActual = ventanaInicioISO || hoyISO;
+        const candidataISO = obtenerFechaLocalISO(deltaBloques * DIAS_VENTANA_DISPONIBILIDAD, baseActual);
+        const nuevaInicioISO = candidataISO < hoyISO ? hoyISO : candidataISO;
+        sincronizarInputsRango7Dias(nuevaInicioISO);
         actualizarDisponibilidadRapida();
     }
 
@@ -770,6 +876,7 @@
         const container = document.getElementById('disponibilidadMatrizContainer');
         const badge = document.getElementById('contadorOpcionesDisp');
         const btnPrev = document.getElementById('btnVentanaPrev');
+        const btnHoy = document.getElementById('btnVentanaHoy');
 
         if (!cons || !esConsultorioDisponibilidadRapida(cons)) {
             box.style.display = 'none';
@@ -779,14 +886,19 @@
 
         const seq = ++disponibilidadRequestSeq;
         box.style.display = 'block';
-        btnPrev.disabled = ventanaOffsetDias <= 0;
+
+        const hoyISO = obtenerFechaLocalISO(0);
+        const { inicioISO, finISO } = sincronizarInputsRango7Dias(ventanaInicioISO || hoyISO);
+        btnPrev.disabled = inicioISO <= hoyISO;
+        btnHoy.disabled = inicioISO <= hoyISO;
+
         badge.innerText = 'CARGANDO...';
         container.innerHTML = `<span class="slot-vacio-msg"><i class="fa-solid fa-spinner fa-spin"></i> Consultando ${DIAS_VENTANA_DISPONIBILIDAD} días...</span>`;
 
         try {
             const diasVentana = [];
             for (let i = 0; i < DIAS_VENTANA_DISPONIBILIDAD; i++) {
-                const iso = obtenerFechaLocalISO(ventanaOffsetDias + i);
+                const iso = obtenerFechaLocalISO(i, inicioISO);
                 diasVentana.push({
                     iso,
                     latino: aLatino(iso),
@@ -794,8 +906,6 @@
                 });
             }
 
-            const inicioISO = diasVentana[0].iso;
-            const finISO = diasVentana[diasVentana.length - 1].iso;
             badge.innerText = `${diasVentana[0].corta} – ${diasVentana[diasVentana.length - 1].corta}`;
 
             const topes = await obtenerTopesAdminCache();
@@ -968,7 +1078,7 @@
             if (consultorioFijadoActivo) {
                 aplicarEstadoFijarConsultorio(true, val);
             }
-            ventanaOffsetDias = 0;
+            sincronizarInputsRango7Dias(obtenerFechaLocalISO(0));
             actualizarDisponibilidadRapida();
             validarTodo();
         });
@@ -1478,7 +1588,7 @@
         validarTodo();
     });
     document.getElementById('consInput').addEventListener('change', () => {
-        ventanaOffsetDias = 0;
+        sincronizarInputsRango7Dias(obtenerFechaLocalISO(0));
         actualizarDisponibilidadRapida();
         validarTodo();
     });
